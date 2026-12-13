@@ -1,10 +1,10 @@
 import Link from "next/link";
 
-const navigation = [
-  { label: "Latest", href: "/#latest" },
-  { label: "About", href: "/#about" },
-  // { label: "Submit a tract", href: "/submit" },
-];
+// const navigation = [
+//   { label: "Latest", href: "/#latest" },
+//   { label: "About", href: "/#about" },
+//   // { label: "Submit a tract", href: "/submit" },
+// ];
 //  start here 
 export function SiteHeader() {
   return (
@@ -15,11 +15,11 @@ export function SiteHeader() {
       </Link>
 
       <nav className="primary-navigation" aria-label="Main navigation">
-        {navigation.map((item) => (
+        {/* {navigation.map((item) => (
           <Link className="navigation-link" href={item.href} key={item.label}>
             {item.label}
           </Link>
-        ))}
+        ))} */}
         <Link className="subscribe-button" href="/#subscribe">
           Subscribe
         </Link>
