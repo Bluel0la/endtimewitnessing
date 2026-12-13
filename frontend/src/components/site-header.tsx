@@ -11,7 +11,7 @@ export function SiteHeader() {
     <header className="site-header">
       <Link className="wordmark" href="/" aria-label="Tracts home">
         <span className="wordmark-mark" aria-hidden="true">•</span>
-        <span>tracts</span>
+        <span>Tracts</span>
       </Link>
 
       <nav className="primary-navigation" aria-label="Main navigation">
