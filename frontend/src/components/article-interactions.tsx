@@ -1,97 +1,59 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import QRCode from "qrcode";
 
-const qrMatrix = [
-  "#######.#.#..########",
-  "#.....#########.....#",
-  "#.###.#.#..#.##.###.#",
-  "#.###.###...###.###.#",
-  "#.###.#.##...##.###.#",
-  "#.....#.#.#..##.....#",
-  "#####################",
-  ".#.#..#.#..#.#..#.#..",
-  "..##...##...##...##..",
-  "...##...##...##...##.",
-  "#..#.#..#.#..#.#..#.#",
-  "#####################",
-  ".#.#..#.#..#.#..#.#..",
-  "..##...##...##...##..",
-  "#######.##...##...##.",
-  "#.....#.#.#..#.#..#.#",
-  "#.###.###############",
-  "#.###.#.#..#.#..#.#..",
-  "#.###.###...##...##..",
-  "#.....#.##...##...##.",
-  "#######.#.#..#.#..#.#",
-];
-
-function qrSvg() {
-  const modules = qrMatrix.flatMap((row, rowIndex) =>
-    [...row].flatMap((module, columnIndex) =>
-      module === "#"
-        ? `<rect x="${columnIndex * 6}" y="${rowIndex * 6}" width="5" height="5"/>`
-        : [],
-    ),
-  );
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 132"><rect width="132" height="132" fill="#fffdf9"/><g fill="#22231f">${modules.join("")}</g></svg>`;
-}
-
-function QRPreview({ large = false }: { large?: boolean }) {
-  return (
-    <svg
-      aria-label="QR code preview"
-      className={`qr-pattern${large ? " qr-pattern-large" : ""}`}
-      role="img"
-      viewBox="0 0 132 132"
-    >
-      <rect width="132" height="132" fill="#fffdf9" />
-      {qrMatrix.flatMap((row, rowIndex) =>
-        [...row].flatMap((module, columnIndex) =>
-          module === "#"
-            ? [
-                <rect
-                  fill="#22231f"
-                  height="5"
-                  key={`${rowIndex}-${columnIndex}`}
-                  width="5"
-                  x={columnIndex * 6}
-                  y={rowIndex * 6}
-                />,
-              ]
-            : [],
-        ),
-      )}
-    </svg>
-  );
-}
-
-function ShareDialog({ onClose }: { onClose: () => void }) {
+function ShareDialog({
+  title,
+  slug,
+  onClose,
+}: {
+  title: string;
+  slug: string;
+  onClose: () => void;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [copied, setCopied] = useState(false);
   const [largeQR, setLargeQR] = useState(false);
+  const [qrSvgMarkup, setQrSvgMarkup] = useState<string>("");
 
   useEffect(() => {
     const dialog = dialogRef.current;
     if (dialog && !dialog.open) dialog.showModal();
   }, []);
 
+  useEffect(() => {
+    const url = typeof window !== "undefined" ? window.location.href : "";
+    if (!url) return;
+    QRCode.toString(url, {
+      type: "svg",
+      margin: 1,
+      color: {
+        dark: "#22231f",
+        light: "#fffdf9",
+      },
+    })
+      .then((svg) => setQrSvgMarkup(svg))
+      .catch(() => setQrSvgMarkup(""));
+  }, []);
+
   async function copyLink() {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
     } catch {
       setCopied(false);
     }
   }
 
   function downloadQR() {
-    const blob = new Blob([qrSvg()], { type: "image/svg+xml" });
+    if (!qrSvgMarkup) return;
+    const blob = new Blob([qrSvgMarkup], { type: "image/svg+xml" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "tracts-qr.svg";
+    link.download = `${slug || "gideonwrites"}-qr.svg`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -99,7 +61,7 @@ function ShareDialog({ onClose }: { onClose: () => void }) {
   return (
     <dialog
       aria-labelledby="share-title"
-      className={`share-dialog${largeQR ? " share-dialog-large" : ""}`}
+      className={`editorial-dialog share-dialog${largeQR ? " share-dialog-large" : ""}`}
       onCancel={(event) => {
         event.preventDefault();
         onClose();
@@ -113,7 +75,7 @@ function ShareDialog({ onClose }: { onClose: () => void }) {
         <div className="share-modal-heading">
           <div>
             <h2 id="share-title">Share this tract</h2>
-            <p>Pass a thoughtful idea along.</p>
+            <p>Pass “{title}” along to someone who needs it.</p>
           </div>
           <button
             aria-label="Close share dialog"
@@ -127,33 +89,53 @@ function ShareDialog({ onClose }: { onClose: () => void }) {
 
         <div className="share-modal-options">
           <div className={`qr-preview${largeQR ? " qr-preview-large" : ""}`}>
-            <QRPreview large={largeQR} />
+            <div
+              aria-label="Scannable QR code for this tract"
+              className={`qr-pattern${largeQR ? " qr-pattern-large" : ""}`}
+              dangerouslySetInnerHTML={{ __html: qrSvgMarkup }}
+              role="img"
+            />
             <button
               className="qr-view-action"
               onClick={() => setLargeQR((current) => !current)}
               type="button"
             >
-              {largeQR ? "Show smaller" : "View QR"}
+              {largeQR ? "Show smaller" : "Enlarge QR"}
             </button>
           </div>
           <div className="qr-download-tile">
-            <span aria-hidden="true" className="download-symbol">↓</span>
-            <button onClick={downloadQR} type="button">Download QR</button>
+            <span aria-hidden="true" className="download-symbol">
+              ↓
+            </span>
+            <button
+              disabled={!qrSvgMarkup}
+              onClick={downloadQR}
+              type="button"
+            >
+              Download QR
+            </button>
           </div>
         </div>
 
         <button className="copy-link-button" onClick={copyLink} type="button">
-          {copied ? "Link copied" : "Copy tract link"}
+          {copied ? "Link copied ✓" : "Copy tract link"}
         </button>
-        <p className="share-note">A good idea is even better when it’s shared.</p>
+        <p className="share-note">
+          Scan the QR code or copy the link to share in church, groups, or messages.
+        </p>
       </div>
     </dialog>
   );
 }
 
-export function ArticleInteractions() {
+export function ArticleInteractions({
+  title,
+  slug,
+}: {
+  title: string;
+  slug: string;
+}) {
   const [shareOpen, setShareOpen] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   return (
     <>
@@ -165,17 +147,14 @@ export function ArticleInteractions() {
         >
           <span aria-hidden="true">↗</span> Share
         </button>
-        <button
-          aria-pressed={saved}
-          className="article-action"
-          onClick={() => setSaved((current) => !current)}
-          type="button"
-        >
-          <span aria-hidden="true">{saved ? "✓" : "+"}</span>
-          {saved ? "Saved" : "Save"}
-        </button>
       </div>
-      {shareOpen && <ShareDialog onClose={() => setShareOpen(false)} />}
+      {shareOpen && (
+        <ShareDialog
+          onClose={() => setShareOpen(false)}
+          slug={slug}
+          title={title}
+        />
+      )}
     </>
   );
 }

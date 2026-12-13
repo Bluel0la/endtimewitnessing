@@ -1,11 +1,11 @@
 export function IssueNote() {
   return (
-    <aside className="issue-note" aria-label="Current issue">
-      <p className="issue-label">Vol. 04&nbsp; / &nbsp;Spring</p>
+    <aside className="issue-note" aria-label="About GideonWrites">
+      <p className="issue-label">GideonWrites&nbsp; / &nbsp;Tracts</p>
       <p className="issue-title">
-        A little more room
+        Short, unhurried writeups
         <br />
-        for the important things.
+        for faith and daily life.
       </p>
     </aside>
   );

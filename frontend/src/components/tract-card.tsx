@@ -1,55 +1,93 @@
-import Image from "next/image";
+"use client";
+
 import Link from "next/link";
+import { resolveMediaUrl } from "@/lib/api";
+import {
+  type TractSummary,
+  formatReadTime,
+  formatTractDate,
+  formatViewCount,
+} from "@/lib/tracts";
 
-export type Tract = {
-  slug: string;
-  href?: string;
-  category: string;
-  readingTime: string;
-  title: string;
-  summary: string;
-  date: string;
-  image: string;
-  imageAlt: string;
-};
-
-export function TractCard({ tract }: { tract: Tract }) {
-  const content = (
-    <>
-      <div className="tract-image-wrap">
-        <Image
-          className="tract-image"
-          src={tract.image}
-          alt={tract.imageAlt}
-          width={680}
-          height={352}
-          sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 340px"
-        />
-      </div>
-      <div className="tract-card-details">
-        <p className="tract-meta">
-          {tract.category}&nbsp; · &nbsp;{tract.readingTime}
-        </p>
-        <h3>{tract.title}</h3>
-        <p className="tract-summary">{tract.summary}</p>
-        <time className="tract-date">{tract.date}</time>
-      </div>
-    </>
-  );
+export function TractCard({
+  tract,
+  onTagClick,
+}: {
+  tract: TractSummary;
+  onTagClick?: (tag: string) => void;
+}) {
+  const imageUrl = resolveMediaUrl(tract.cover_image);
+  const href = `/tracts/${tract.slug}`;
 
   return (
-    <article className={`tract-card${tract.href ? "" : " is-static"}`}>
-      {tract.href ? (
+    <article className={`tract-card${imageUrl ? "" : " tract-card-text-only"}`}>
+      {imageUrl ? (
         <Link
-          className="tract-card-link"
-          href={tract.href}
+          className="tract-image-link"
+          href={href}
           aria-label={`Read ${tract.title}`}
         >
-          {content}
+          <div className="tract-image-wrap">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className="tract-image"
+              src={imageUrl}
+              alt={tract.cover_image_alt || tract.title}
+              loading="lazy"
+            />
+          </div>
         </Link>
       ) : (
-        <div className="tract-card-link">{content}</div>
+        <div className="tract-text-accent" aria-hidden="true" />
       )}
+
+      <div className="tract-card-details">
+        <p className="tract-meta">
+          <span>{formatReadTime(tract.reading_minutes)}</span>
+          <span aria-hidden="true">·</span>
+          <span>{formatViewCount(tract.views)}</span>
+        </p>
+
+        <Link className="tract-title-link" href={href}>
+          <h3>{tract.title}</h3>
+        </Link>
+
+        <p className="tract-summary">{tract.excerpt}</p>
+
+        {tract.tags.length > 0 && (
+          <div className="tract-card-tags" aria-label="Tags">
+            {tract.tags.slice(0, 4).map((tag) =>
+              onTagClick ? (
+                <button
+                  className="tag-pill"
+                  key={tag}
+                  onClick={() => onTagClick(tag)}
+                  type="button"
+                >
+                  #{tag}
+                </button>
+              ) : (
+                <Link
+                  className="tag-pill"
+                  href={`/?tag=${encodeURIComponent(tag)}#latest`}
+                  key={tag}
+                >
+                  #{tag}
+                </Link>
+              ),
+            )}
+          </div>
+        )}
+
+        <div className="tract-card-footer">
+          <time className="tract-date" dateTime={tract.date}>
+            {formatTractDate(tract.date)}
+          </time>
+          <Link className="tract-read-cue" href={href}>
+            Read <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </div>
     </article>
   );
 }
