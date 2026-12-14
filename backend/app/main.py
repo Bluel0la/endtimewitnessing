@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
-from app.database import Base, SessionLocal, engine
+from app.database import DB_SCHEMA, SessionLocal, init_db
 from app.models import Subscriber, Tract  # noqa: F401 - register models on Base.metadata
 from app.routers import subscribers, tracts
 from app.seed import seed_if_empty
@@ -15,7 +15,7 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    init_db()
     db = SessionLocal()
     try:
         seed_if_empty(db)
@@ -44,4 +44,9 @@ app.include_router(subscribers.router)
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "gideonwrites"}
+    return {
+        "status": "ok",
+        "service": "gideonwrites",
+        "database": "postgresql" if settings.is_postgres else "sqlite",
+        "schema": DB_SCHEMA or "default",
+    }
